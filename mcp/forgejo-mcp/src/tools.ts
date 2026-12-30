@@ -110,7 +110,7 @@ export function registerToolHandlers(client: ForgejoClient) {
       schema: ownerRepo.extend({
         index: z.number().int().positive(),
         body: z.string().min(1),
-        event: z.enum(["COMMENT", "APPROVE", "REQUEST_CHANGES"]).optional(),
+        event: z.enum(["COMMENT", "APPROVED", "REQUEST_CHANGES"]).optional(),
       }),
       run: async (args: {
         owner: string;
@@ -144,7 +144,7 @@ export function registerToolHandlers(client: ForgejoClient) {
         const body: Record<string, string> = {
           Do: args.merge_style ?? "merge",
         };
-        if (args.title) body.title = args.title;
+        if (args.title) body.MergeTitleField = args.title;
         const result = await client.post<{ merged?: boolean } | undefined>(
           client.repoPath(args.owner, args.repo, `/pulls/${args.index}/merge`),
           body

@@ -200,19 +200,19 @@ export declare function registerToolHandlers(client: ForgejoClient): {
         } & {
             index: z.ZodNumber;
             body: z.ZodString;
-            event: z.ZodOptional<z.ZodEnum<["COMMENT", "APPROVE", "REQUEST_CHANGES"]>>;
+            event: z.ZodOptional<z.ZodEnum<["COMMENT", "APPROVED", "REQUEST_CHANGES"]>>;
         }, "strip", z.ZodTypeAny, {
             body: string;
             owner: string;
             repo: string;
             index: number;
-            event?: "COMMENT" | "APPROVE" | "REQUEST_CHANGES" | undefined;
+            event?: "COMMENT" | "APPROVED" | "REQUEST_CHANGES" | undefined;
         }, {
             body: string;
             owner: string;
             repo: string;
             index: number;
-            event?: "COMMENT" | "APPROVE" | "REQUEST_CHANGES" | undefined;
+            event?: "COMMENT" | "APPROVED" | "REQUEST_CHANGES" | undefined;
         }>;
         run: (args: {
             owner: string;

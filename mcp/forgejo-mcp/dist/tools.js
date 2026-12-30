@@ -80,7 +80,7 @@ export function registerToolHandlers(client) {
             schema: ownerRepo.extend({
                 index: z.number().int().positive(),
                 body: z.string().min(1),
-                event: z.enum(["COMMENT", "APPROVE", "REQUEST_CHANGES"]).optional(),
+                event: z.enum(["COMMENT", "APPROVED", "REQUEST_CHANGES"]).optional(),
             }),
             run: async (args) => {
                 return client.post(client.repoPath(args.owner, args.repo, `/pulls/${args.index}/reviews`), {
@@ -100,7 +100,7 @@ export function registerToolHandlers(client) {
                     Do: args.merge_style ?? "merge",
                 };
                 if (args.title)
-                    body.title = args.title;
+                    body.MergeTitleField = args.title;
                 const result = await client.post(client.repoPath(args.owner, args.repo, `/pulls/${args.index}/merge`), body);
                 return result ?? { merged: true };
             },

@@ -89,4 +89,27 @@ describe("tool handlers", () => {
     });
     expect(out).toEqual({ number: 3 });
   });
+
+  it("sends the review event and merge title under the names Forgejo reads", async () => {
+    const sent: unknown[] = [];
+    const client = new ForgejoClient({
+      baseUrl: "https://git.example.com",
+      token: "t",
+      fetchImpl: (async (_url, init) => {
+        sent.push(JSON.parse(String(init?.body)));
+        return new Response("{}", { status: 200 });
+      }) as typeof fetch,
+    });
+    const tools = registerToolHandlers(client);
+    const pr = { owner: "acme", repo: "app", index: 1 };
+
+    const review = tools.forgejo_create_pull_review;
+    await review.run(review.schema.parse({ ...pr, body: "ok", event: "APPROVED" }));
+    await tools.forgejo_merge_pull_request.run({ ...pr, title: "Release 1.0" });
+
+    expect(sent).toEqual([
+      { body: "ok", event: "APPROVED" },
+      { Do: "merge", MergeTitleField: "Release 1.0" },
+    ]);
+  });
 });
