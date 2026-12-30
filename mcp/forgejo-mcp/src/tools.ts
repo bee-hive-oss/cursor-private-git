@@ -264,7 +264,7 @@ export function registerToolHandlers(client: ForgejoClient) {
       schema: ownerRepo.extend({ sha: z.string().min(7) }),
       run: async (args: { owner: string; repo: string; sha: string }) => {
         return client.get(
-          client.repoPath(args.owner, args.repo, `/statuses/${args.sha}`)
+          client.repoPath(args.owner, args.repo, `/statuses/${encodeURIComponent(args.sha)}`)
         );
       },
     },
@@ -286,7 +286,7 @@ export function registerToolHandlers(client: ForgejoClient) {
         target_url?: string;
       }) => {
         return client.post(
-          client.repoPath(args.owner, args.repo, `/statuses/${args.sha}`),
+          client.repoPath(args.owner, args.repo, `/statuses/${encodeURIComponent(args.sha)}`),
           {
             state: args.state,
             context: args.context,
@@ -317,7 +317,7 @@ export function registerToolHandlers(client: ForgejoClient) {
           content?: string;
           encoding?: string;
           type?: string;
-        }>(client.repoPath(args.owner, args.repo, `/contents/${args.path.split("/").map(encodeURIComponent).join("/")}`), q);
+        }>(client.repoPath(args.owner, args.repo, `/contents/${args.path.split("/").filter((part) => part !== ".").map(encodeURIComponent).join("/")}`), q);
         if (raw?.content && raw.encoding === "base64") {
           return {
             ...raw,
