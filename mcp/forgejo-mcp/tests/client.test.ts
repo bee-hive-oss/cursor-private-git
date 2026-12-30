@@ -45,10 +45,54 @@ describe("ForgejoClient", () => {
       fetchImpl: async () => new Response("nope", { status: 403 }),
     });
     await expect(client.get("/repos/o/r")).rejects.toBeInstanceOf(ForgejoApiError);
+    await expect(client.get("/repos/o/r")).rejects.toThrow("(403): nope");
   });
 });
 
 describe("tool handlers", () => {
+  it("forgejo_list_pull_review_comments includes the comments on code lines", async () => {
+    const answers: Record<string, unknown> = {
+      "/api/v1/repos/acme/app/pulls/1/reviews": [
+        { id: 7, comments_count: 1 },
+        { id: 8, comments_count: 0 },
+      ],
+      "/api/v1/repos/acme/app/pulls/1/reviews/7/comments": [{ path: "a.ts", body: "typo" }],
+      "/api/v1/repos/acme/app/issues/1/comments": [],
+    };
+    const client = new ForgejoClient({
+      baseUrl: "https://git.example.com",
+      token: "t",
+      fetchImpl: (async (url) => {
+        const answer = answers[new URL(String(url)).pathname];
+        return new Response(JSON.stringify(answer), { status: answer ? 200 : 404 });
+      }) as typeof fetch,
+    });
+    const out = await registerToolHandlers(client).forgejo_list_pull_review_comments.run({
+      owner: "acme",
+      repo: "app",
+      index: 1,
+    });
+    expect(out.lineComments).toEqual([{ path: "a.ts", body: "typo" }]);
+  });
+
+  it("forgejo_list_issues leaves pull requests out", async () => {
+    const fetchImpl = vi.fn(async (_url: string) => new Response("[]", { status: 200 }));
+    const client = new ForgejoClient({
+      baseUrl: "https://git.example.com",
+      token: "t",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    await registerToolHandlers(client).forgejo_list_issues.run({ owner: "acme", repo: "app" });
+    expect(new URL(fetchImpl.mock.calls[0][0]).searchParams.get("type")).toBe("issues");
+  });
+
+  it("forgejo_create_label takes colors with and without #", () => {
+    const { schema } = registerToolHandlers({} as ForgejoClient).forgejo_create_label;
+    const ok = (color: string) =>
+      schema.safeParse({ owner: "acme", repo: "app", name: "bug", color }).success;
+    expect(["ff0000", "#ff0000", "#fffff", "zzzzzz"].map(ok)).toEqual([true, true, false, false]);
+  });
+
   it("forgejo_list_pull_requests hits API path", async () => {
     const fetchImpl = mockFetch({
       "GET /api/v1/repos/acme/app/pulls": {
