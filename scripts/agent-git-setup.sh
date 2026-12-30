@@ -84,8 +84,8 @@ if [[ -d "${WORKSPACE}/.git" ]]; then
   git remote set-url --push origin "$TARGET" 2>/dev/null || true
 else
   log "Cloning from Forgejo into workspace"
-  rm -rf "${WORKSPACE}.bak" 2>/dev/null || true
   if [[ -d "$WORKSPACE" ]]; then
+    rm -rf "${WORKSPACE}.bak" 2>/dev/null || true
     mv "$WORKSPACE" "${WORKSPACE}.bak"
   fi
   git clone "$TARGET" "$WORKSPACE"
