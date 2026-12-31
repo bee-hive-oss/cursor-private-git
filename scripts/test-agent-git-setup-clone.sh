@@ -50,4 +50,7 @@ answer_with "file://${SERVER}/"
 setup
 [[ -f "${WORKSPACE}.bak/file" ]] || fail "the old workspace is not in workspace.bak"
 
+CURSOR_WORKSPACE="${TEST_HOME}/slash/" setup || fail "a slash at the end of CURSOR_WORKSPACE broke the clone"
+[[ -d "${TEST_HOME}/slash/.git" ]] || fail "no clone in a workspace given with a slash"
+
 echo "PASS: agent-git-setup clone survives interruption and failure"
