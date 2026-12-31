@@ -63,7 +63,7 @@ flowchart LR
 
 ```bash
 bash scripts/test-agent-git-setup-headers.sh
-cd mcp/forgejo-mcp && npm test
+(cd mcp/forgejo-mcp && npm ci && npm test)
 scripts/e2e-local-forgejo.sh
 ```
 

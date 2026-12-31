@@ -28,8 +28,10 @@ forgejo_e2e_binary() {
   if [[ ! -x "$fj_bin" ]]; then
     url="https://codeberg.org/forgejo/forgejo/releases/download/v${version}/forgejo-${version}-linux-${arch}"
     echo "[forgejo-e2e] downloading Forgejo v${version} (${arch})" >&2
-    curl -fsSL "$url" -o "$fj_bin"
-    chmod +x "$fj_bin"
+    # errexit is off in $(...), and half a download must not count as the binary.
+    curl -fsSL "$url" -o "${fj_bin}.part" || return 1
+    chmod +x "${fj_bin}.part"
+    mv "${fj_bin}.part" "$fj_bin"
   fi
   echo "$fj_bin"
 }

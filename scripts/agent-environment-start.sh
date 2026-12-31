@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Cursor start: ensure MCP dist exists, then run git setup.
+# Cursor start: build the MCP server, then run git setup.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DIST="${REPO_ROOT}/mcp/forgejo-mcp/dist/index.js"
 
 # install runs only on Cursor Environment Builds; start must be self-sufficient.
-bash "${REPO_ROOT}/scripts/install-agent-environment.sh"
+# A failed build must not leave the agent without its Forgejo remote.
+built=0
+bash "${REPO_ROOT}/scripts/install-agent-environment.sh" || built=$?
 
-exec bash "${REPO_ROOT}/scripts/agent-git-setup.sh"
+bash "${REPO_ROOT}/scripts/agent-git-setup.sh"
+exit "$built"

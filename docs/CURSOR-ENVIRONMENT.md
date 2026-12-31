@@ -13,7 +13,7 @@ This repo uses **three layers** so Forgejo MCP works without manual steps:
 
 1. **Committed `mcp/forgejo-mcp/dist/`** — available immediately after git clone (regenerate with `bash scripts/sync-forgejo-mcp-dist.sh` before pushing MCP changes).
 2. **`start` hook** — always runs `scripts/install-agent-environment.sh` then git setup.
-3. **MCP wrapper** — `scripts/run-forgejo-mcp.sh` builds if `dist/` is still missing when MCP starts.
+3. **MCP wrapper** — `scripts/run-forgejo-mcp.sh` installs the npm packages and builds `dist/` if either is still missing when MCP starts.
 
 ## Saved environment must point at the repo file
 

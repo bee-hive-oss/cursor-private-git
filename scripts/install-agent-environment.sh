@@ -10,6 +10,9 @@ if ! command -v npm >/dev/null 2>&1; then
   exit 1
 fi
 
+# run-forgejo-mcp.sh may be installing into the same folder.
+exec 9<.
+flock 9 2>/dev/null || true
 npm install
 npm run build
 
