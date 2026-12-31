@@ -69,6 +69,50 @@ describe("tool handlers", () => {
     expect(out).toEqual([{ id: 1, title: "pr" }]);
   });
 
+  it("forgejo_pull_request_files returns all pages", async () => {
+    const files = Array.from({ length: 73 }, (_, i) => ({ filename: `f${i}.txt` }));
+    const client = new ForgejoClient({
+      baseUrl: "https://git.example.com",
+      token: "t",
+      fetchImpl: (async (url) => {
+        const page = Number(new URL(String(url)).searchParams.get("page") ?? 1);
+        return new Response(JSON.stringify(files.slice((page - 1) * 30, page * 30)), {
+          status: 200,
+          headers: { "X-Total-Count": "73" },
+        });
+      }) as typeof fetch,
+    });
+    const tools = registerToolHandlers(client);
+    const repo = { owner: "acme", repo: "app" };
+    expect(await tools.forgejo_pull_request_files.run({ ...repo, index: 1 })).toEqual(files);
+    expect(await tools.forgejo_list_issues.run({ ...repo, page: 3 })).toHaveLength(13);
+  });
+
+  it("a list without pages is not repeated when the count is too high", async () => {
+    const client = new ForgejoClient({
+      baseUrl: "https://git.example.com",
+      token: "t",
+      fetchImpl: async () =>
+        new Response(JSON.stringify([{ id: 1 }, { id: 2 }]), {
+          status: 200,
+          headers: { "X-Total-Count": "5" },
+        }),
+    });
+    expect(await client.get("/repos/acme/app/issues/1/comments")).toHaveLength(2);
+  });
+
+  it("forgejo_add_issue_labels reports names the repository does not have", async () => {
+    const client = new ForgejoClient({
+      baseUrl: "https://git.example.com",
+      token: "t",
+      fetchImpl: async () => new Response(JSON.stringify([{ id: 1, name: "bug" }]), { status: 200 }),
+    });
+    const { forgejo_add_issue_labels: tool } = registerToolHandlers(client);
+    const issue = { owner: "acme", repo: "app", index: 1 };
+    await expect(tool.run({ ...issue, labels: ["bug", "dcos"] })).rejects.toThrow("names: dcos.");
+    expect(await tool.run({ ...issue, labels: ["Bug"] })).toHaveLength(1);
+  });
+
   it("forgejo_create_issue posts body", async () => {
     const fetchImpl = vi.fn(async (_url, init) => {
       expect(init?.method).toBe("POST");
