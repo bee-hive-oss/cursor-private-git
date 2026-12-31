@@ -15,7 +15,8 @@ async function main() {
     for (const [name, tool] of Object.entries(handlers)) {
         server.registerTool(name, {
             description: `Forgejo: ${name.replace(/^forgejo_/, "").replace(/_/g, " ")}`,
-            inputSchema: tool.schema,
+            // Refuse unknown fields. Otherwise labels sent to create_issue vanish and the call looks fine.
+            inputSchema: tool.schema.strict(),
         }, async (args) => {
             const parsed = tool.schema.parse(args);
             const result = await tool.run(parsed);

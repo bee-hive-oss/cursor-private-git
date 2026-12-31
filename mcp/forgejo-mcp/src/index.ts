@@ -20,7 +20,8 @@ async function main() {
       name,
       {
         description: `Forgejo: ${name.replace(/^forgejo_/, "").replace(/_/g, " ")}`,
-        inputSchema: tool.schema,
+        // Refuse unknown fields. Otherwise labels sent to create_issue vanish and the call looks fine.
+        inputSchema: tool.schema.strict(),
       },
       async (args: Record<string, unknown>) => {
         const parsed = tool.schema.parse(args);
