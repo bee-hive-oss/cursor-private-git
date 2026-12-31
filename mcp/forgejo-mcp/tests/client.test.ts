@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it, vi } from "vitest";
 import { ForgejoClient, ForgejoApiError } from "../src/client.js";
 import { registerToolHandlers } from "../src/tools.js";
@@ -45,6 +47,79 @@ describe("ForgejoClient", () => {
       fetchImpl: async () => new Response("nope", { status: 403 }),
     });
     await expect(client.get("/repos/o/r")).rejects.toBeInstanceOf(ForgejoApiError);
+  });
+});
+
+describe("wrong address or unreachable server", () => {
+  it("reports a redirect instead of following it", async () => {
+    const seen: string[] = [];
+    const server = createServer((req, res) => {
+      seen.push(`${req.method} ${req.url}`);
+      if (req.url?.startsWith("/new")) return res.end("[]");
+      res.writeHead(301, { Location: `/new${req.url}?meta=x` }).end();
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const { port } = server.address() as AddressInfo;
+    const tools = registerToolHandlers(
+      new ForgejoClient({ baseUrl: `http://127.0.0.1:${port}`, token: "t" })
+    );
+    const repo = { owner: "acme", repo: "app" };
+    await expect(tools.forgejo_create_issue.run({ ...repo, title: "Bug" })).rejects.toThrow(
+      "/new/api/v1/repos/acme/app/issues, nothing was done"
+    );
+    await expect(tools.forgejo_pull_request_diff.run({ ...repo, index: 1 })).rejects.toThrow(
+      "redirected"
+    );
+    expect(seen).toEqual([
+      "POST /api/v1/repos/acme/app/issues",
+      "GET /api/v1/repos/acme/app/pulls/1.diff",
+    ]);
+    server.close();
+  });
+
+  it("follows a renamed repository once, for reads on the same server only", async () => {
+    let location = "/api/v1/repos/acme/new/issues/7";
+    const fetchImpl = vi.fn(async (url: string) =>
+      url.includes("/new/")
+        ? new Response('{"number":7}', { status: 200 })
+        : new Response(null, { status: 301, headers: { Location: location } })
+    );
+    const client = new ForgejoClient({
+      baseUrl: "https://git.example.com",
+      token: "t",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const old = "/repos/acme/old/issues/7";
+    expect(await client.get(old)).toEqual({ number: 7 });
+    await expect(client.patch(old, {})).rejects.toThrow("redirected");
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+
+    for (location of [
+      "http://git.example.com/api/v1/repos/acme/new/issues/7",
+      "https://git.example.com:8443/api/v1/repos/acme/new/issues/7",
+      "https://git.example.com.example.net/api/v1/repos/acme/new/issues/7",
+      "/user/login?redirect_to=/new/",
+    ]) {
+      fetchImpl.mockClear();
+      await expect(client.get(old)).rejects.toThrow("redirected");
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+    }
+
+    location = `/api/v1${old}`;
+    fetchImpl.mockClear();
+    await expect(client.get(old)).rejects.toThrow("redirected");
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("says why the server gave no answer", async () => {
+    const client = new ForgejoClient({
+      baseUrl: "https://git.example.com",
+      token: "t",
+      fetchImpl: async () => {
+        throw new TypeError("fetch failed", { cause: new Error("connect ECONNREFUSED") });
+      },
+    });
+    await expect(client.get("/version")).rejects.toThrow("got no answer: connect ECONNREFUSED");
   });
 });
 

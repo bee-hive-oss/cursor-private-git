@@ -41,4 +41,13 @@ describe("loadConfigFromEnv", () => {
     expect(cfg.accessClientSecret).toBe("sec");
     expect(process.env.FORGEJO_TOKEN).toBe("pat");
   });
+
+  it("rejects a FORGEJO_URL without https://", () => {
+    for (const k of KEYS) prior[k] = process.env[k];
+    process.env.FORGEJO_URL = "git.example.com";
+    process.env.FORGEJO_TOKEN = "pat";
+    expect(() => loadConfigFromEnv()).toThrow("FORGEJO_URL must start with https://");
+    process.env.FORGEJO_URL = "HTTPS://git.example.com";
+    expect(loadConfigFromEnv().baseUrl).toBe("HTTPS://git.example.com");
+  });
 });
