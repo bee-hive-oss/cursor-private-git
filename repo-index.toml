@@ -1,0 +1,5 @@
+[publish]
+github = "bee-hive-oss/cursor-private-git"
+adopt = "473941db89a14ef9c3ca75fe707a579cec8aafd9"
+allow_paths = [".cursor/"]
+outside_protected_paths = [".cursor/", "scripts/"]
