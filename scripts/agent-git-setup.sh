@@ -83,12 +83,17 @@ if [[ -d "${WORKSPACE}/.git" ]]; then
   fi
   git remote set-url --push origin "$TARGET" 2>/dev/null || true
 else
+  # Clone next to the workspace first. A failed clone must not move files away,
+  # and an interrupted one must not count as a git repo at the next start.
+  log "Cloning to ${WORKSPACE}.new first"
+  rm -rf "${WORKSPACE}.new"
+  git clone "$TARGET" "${WORKSPACE}.new"
   log "Cloning from Forgejo into workspace"
   rm -rf "${WORKSPACE}.bak" 2>/dev/null || true
   if [[ -d "$WORKSPACE" ]]; then
     mv "$WORKSPACE" "${WORKSPACE}.bak"
   fi
-  git clone "$TARGET" "$WORKSPACE"
+  mv "${WORKSPACE}.new" "$WORKSPACE"
   cd "$WORKSPACE"
 fi
 
