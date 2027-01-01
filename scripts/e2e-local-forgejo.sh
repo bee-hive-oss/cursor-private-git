@@ -50,6 +50,6 @@ export FORGEJO_E2E_HEAD_SHA="$HEAD_SHA"
 
 echo "[e2e] running MCP live integration tests"
 cd "${REPO_ROOT}/mcp/forgejo-mcp"
-npm run build >/dev/null
+bash "${REPO_ROOT}/scripts/install-agent-environment.sh" >/dev/null
 npm run test:integration
 echo "[e2e] all steps passed"
