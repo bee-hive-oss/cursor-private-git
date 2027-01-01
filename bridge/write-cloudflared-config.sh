@@ -70,8 +70,8 @@ fi
 
 mkdir -p "$(dirname "$OUTPUT")"
 
-# Escape sed replacement (paths may contain /)
-esc() { printf '%s' "$1" | sed 's/[&/\]/\\&/g'; }
+# Escape sed replacement (the delimiter below is |)
+esc() { printf '%s' "$1" | sed 's/[&|\]/\\&/g'; }
 
 sed \
   -e "s|<TUNNEL_ID>|$(esc "$CF_TUNNEL_ID")|g" \
@@ -80,7 +80,8 @@ sed \
   -e "s|<FORGEJO_LOCAL_URL>|$(esc "$FORGEJO_LOCAL_URL")|g" \
   -e "s|<TEAM_NAME>|$(esc "$CF_TEAM_NAME")|g" \
   -e "s|<APPLICATION_AUD>|$(esc "$AUD")|g" \
-  "$TEMPLATE" >"$OUTPUT"
+  "$TEMPLATE" >"${OUTPUT}.tmp"
 
-chmod 600 "$OUTPUT"
+chmod 600 "${OUTPUT}.tmp"
+mv "${OUTPUT}.tmp" "$OUTPUT"
 echo "[write-cloudflared-config] wrote ${OUTPUT}"
