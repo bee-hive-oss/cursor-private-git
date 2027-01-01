@@ -12,7 +12,8 @@ export class ForgejoApiError extends Error {
     public status: number,
     public body: string
   ) {
-    super(message);
+    // The MCP SDK passes only the message on to the agent.
+    super(`${message} (${status}): ${body.slice(0, 500)}`);
     this.name = "ForgejoApiError";
   }
 }

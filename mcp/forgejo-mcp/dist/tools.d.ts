@@ -189,7 +189,11 @@ export declare function registerToolHandlers(client: ForgejoClient): {
             repo: string;
             index: number;
         }) => Promise<{
-            reviews: unknown[];
+            reviews: {
+                id: number;
+                comments_count: number;
+            }[];
+            lineComments: unknown[];
             issueComments: unknown[];
         }>;
     };

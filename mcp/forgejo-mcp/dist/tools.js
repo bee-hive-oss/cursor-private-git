@@ -71,9 +71,13 @@ export function registerToolHandlers(client) {
         forgejo_list_pull_review_comments: {
             schema: ownerRepo.extend({ index: z.number().int().positive() }),
             run: async (args) => {
-                const reviews = await client.get(client.repoPath(args.owner, args.repo, `/pulls/${args.index}/reviews`));
+                const reviewsPath = client.repoPath(args.owner, args.repo, `/pulls/${args.index}/reviews`);
+                const reviews = await client.get(reviewsPath);
+                const lineComments = (await Promise.all(reviews
+                    .filter((review) => review.comments_count > 0)
+                    .map((review) => client.get(`${reviewsPath}/${review.id}/comments`)))).flat();
                 const issueComments = await client.get(client.repoPath(args.owner, args.repo, `/issues/${args.index}/comments`));
-                return { reviews, issueComments };
+                return { reviews, lineComments, issueComments };
             },
         },
         forgejo_create_pull_review: {
@@ -113,6 +117,7 @@ export function registerToolHandlers(client) {
             }),
             run: async (args) => {
                 return client.get(client.repoPath(args.owner, args.repo, "/issues"), {
+                    type: "issues",
                     state: args.state ?? "open",
                     page: args.page ?? 1,
                     limit: args.limit ?? 30,
@@ -173,7 +178,7 @@ export function registerToolHandlers(client) {
         forgejo_create_label: {
             schema: ownerRepo.extend({
                 name: z.string().min(1),
-                color: z.string().min(6).max(6),
+                color: z.string().regex(/^#?[0-9a-fA-F]{6}$/),
                 description: z.string().optional(),
             }),
             run: async (args) => {
