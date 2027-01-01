@@ -3,13 +3,23 @@ const ownerRepo = z.object({
     owner: z.string().min(1),
     repo: z.string().min(1),
 });
+async function addLabels(client, args) {
+    const onIssue = await client.post(client.repoPath(args.owner, args.repo, `/issues/${args.index}/labels`), { labels: args.labels });
+    // Forgejo skips names it does not know and still answers with 200.
+    const names = onIssue.map((label) => label.name.toLowerCase());
+    const missing = args.labels.filter((name) => !names.includes(name.toLowerCase()));
+    if (missing.length > 0) {
+        throw new Error(`Not added, check the names: ${missing.join(", ")}. Any other labels were added.`);
+    }
+    return onIssue;
+}
 export function registerToolHandlers(client) {
     return {
         forgejo_list_pull_requests: {
             schema: ownerRepo.extend({
                 state: z.enum(["open", "closed", "all"]).optional(),
                 page: z.number().int().positive().optional(),
-                limit: z.number().int().positive().max(100).optional(),
+                limit: z.number().int().positive().max(50).optional(),
             }),
             run: async (args) => {
                 return client.get(client.repoPath(args.owner, args.repo, "/pulls"), { state: args.state ?? "open", page: args.page ?? 1, limit: args.limit ?? 30 });
@@ -109,7 +119,7 @@ export function registerToolHandlers(client) {
             schema: ownerRepo.extend({
                 state: z.enum(["open", "closed", "all"]).optional(),
                 page: z.number().int().positive().optional(),
-                limit: z.number().int().positive().max(100).optional(),
+                limit: z.number().int().positive().max(50).optional(),
             }),
             run: async (args) => {
                 return client.get(client.repoPath(args.owner, args.repo, "/issues"), {
@@ -158,7 +168,7 @@ export function registerToolHandlers(client) {
                 labels: z.array(z.string().min(1)).min(1),
             }),
             run: async (args) => {
-                return client.post(client.repoPath(args.owner, args.repo, `/issues/${args.index}/labels`), { labels: args.labels });
+                return addLabels(client, args);
             },
         },
         forgejo_list_labels: {
@@ -190,7 +200,7 @@ export function registerToolHandlers(client) {
                 labels: z.array(z.string().min(1)).min(1),
             }),
             run: async (args) => {
-                return client.post(client.repoPath(args.owner, args.repo, `/issues/${args.index}/labels`), { labels: args.labels });
+                return addLabels(client, args);
             },
         },
         forgejo_list_commit_statuses: {

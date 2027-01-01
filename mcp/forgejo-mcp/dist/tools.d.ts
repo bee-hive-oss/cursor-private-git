@@ -397,7 +397,9 @@ export declare function registerToolHandlers(client: ForgejoClient): {
             repo: string;
             index: number;
             labels: string[];
-        }) => Promise<unknown>;
+        }) => Promise<{
+            name: string;
+        }[]>;
     };
     forgejo_list_labels: {
         schema: z.ZodObject<{
@@ -472,7 +474,9 @@ export declare function registerToolHandlers(client: ForgejoClient): {
             repo: string;
             index: number;
             labels: string[];
-        }) => Promise<unknown>;
+        }) => Promise<{
+            name: string;
+        }[]>;
     };
     forgejo_list_commit_statuses: {
         schema: z.ZodObject<{

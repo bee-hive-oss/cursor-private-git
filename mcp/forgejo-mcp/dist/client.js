@@ -53,7 +53,19 @@ export class ForgejoClient {
         }
         if (text === "")
             return undefined;
-        return JSON.parse(text);
+        const data = JSON.parse(text);
+        // Forgejo cuts lists into pages and gives the full length in a header.
+        const total = Number(res.headers.get("x-total-count"));
+        if (method === "GET" && !query?.page && Array.isArray(data)) {
+            for (let page = 2; data.length < total; page++) {
+                const more = await this.request("GET", path, undefined, { ...query, page });
+                // An endpoint without pages answers with the same list again.
+                if (more.length === 0 || JSON.stringify(more[0]) === JSON.stringify(data[0]))
+                    break;
+                data.push(...more);
+            }
+        }
+        return data;
     }
     get(path, query) {
         return this.request("GET", path, undefined, query);
