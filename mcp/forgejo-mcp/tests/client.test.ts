@@ -38,6 +38,35 @@ describe("ForgejoClient", () => {
     expect(headers["CF-Access-Client-Secret"]).toBe("csec");
   });
 
+  it("cannot reach API paths outside the repository", async () => {
+    const urls: string[] = [];
+    const client = new ForgejoClient({
+      baseUrl: "https://git.example.com",
+      token: "t",
+      fetchImpl: (async (url) => {
+        urls.push(new URL(String(url)).pathname);
+        return new Response("[]", { status: 200 });
+      }) as typeof fetch,
+    });
+    const tools = registerToolHandlers(client);
+    const repo = { owner: "acme", repo: "app" };
+    const file = tools.forgejo_get_file_contents;
+    await expect(file.run({ ...repo, path: "../../../user" })).rejects.toThrow("segments");
+    await expect(file.run({ owner: "..", repo: "..", path: "user" })).rejects.toThrow("segments");
+    for (const sha of ["../../../../user", "..\\..\\..\\user", "%2e%2e/%2e%2e/user"]) {
+      await tools.forgejo_list_commit_statuses.run({ ...repo, sha });
+    }
+    expect(urls.length).toBe(3);
+    // "." stays in the same folder, so these are still fine.
+    await file.run({ ...repo, path: "./docs/./SETUP.md" });
+    await file.run({ ...repo, path: "." });
+    expect(urls.splice(3)).toEqual([
+      "/api/v1/repos/acme/app/contents/docs/SETUP.md",
+      "/api/v1/repos/acme/app/contents/",
+    ]);
+    expect(urls.every((u) => u.startsWith("/api/v1/repos/acme/app/statuses/"))).toBe(true);
+  });
+
   it("throws ForgejoApiError on failure", async () => {
     const client = new ForgejoClient({
       baseUrl: "https://git.example.com",

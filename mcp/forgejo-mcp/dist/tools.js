@@ -196,7 +196,7 @@ export function registerToolHandlers(client) {
         forgejo_list_commit_statuses: {
             schema: ownerRepo.extend({ sha: z.string().min(7) }),
             run: async (args) => {
-                return client.get(client.repoPath(args.owner, args.repo, `/statuses/${args.sha}`));
+                return client.get(client.repoPath(args.owner, args.repo, `/statuses/${encodeURIComponent(args.sha)}`));
             },
         },
         forgejo_create_commit_status: {
@@ -208,7 +208,7 @@ export function registerToolHandlers(client) {
                 target_url: z.string().url().optional(),
             }),
             run: async (args) => {
-                return client.post(client.repoPath(args.owner, args.repo, `/statuses/${args.sha}`), {
+                return client.post(client.repoPath(args.owner, args.repo, `/statuses/${encodeURIComponent(args.sha)}`), {
                     state: args.state,
                     context: args.context,
                     description: args.description ?? "",
@@ -234,7 +234,7 @@ export function registerToolHandlers(client) {
                 const q = {};
                 if (args.ref)
                     q.ref = args.ref;
-                const raw = await client.get(client.repoPath(args.owner, args.repo, `/contents/${args.path.split("/").map(encodeURIComponent).join("/")}`), q);
+                const raw = await client.get(client.repoPath(args.owner, args.repo, `/contents/${args.path.split("/").filter((part) => part !== ".").map(encodeURIComponent).join("/")}`), q);
                 if (raw?.content && raw.encoding === "base64") {
                     return {
                         ...raw,

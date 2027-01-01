@@ -71,7 +71,12 @@ export class ForgejoClient {
         return this.request("DELETE", path);
     }
     repoPath(owner, repo, sub) {
-        return `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}${sub}`;
+        const path = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}${sub}`;
+        // URL() resolves these, so the call would leave the repository.
+        if (path.split("/").some((part) => part === "." || part === "..")) {
+            throw new Error("Path must not contain . or .. segments");
+        }
+        return path;
     }
     async getText(path, accept = "text/plain", query) {
         const url = new URL(`${this.baseUrl}/api/v1${path}`);
