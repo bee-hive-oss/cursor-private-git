@@ -7,7 +7,8 @@ DIST="${REPO_ROOT}/mcp/forgejo-mcp/dist/index.js"
 
 if [[ ! -f "$DIST" ]]; then
   echo "[run-forgejo-mcp] dist missing; building" >&2
-  bash "${REPO_ROOT}/scripts/install-agent-environment.sh"
+  # stdout belongs to the MCP protocol.
+  bash "${REPO_ROOT}/scripts/install-agent-environment.sh" >&2
 fi
 
 exec node "$DIST"
