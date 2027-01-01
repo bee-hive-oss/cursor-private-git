@@ -28,6 +28,9 @@ export function loadConfigFromEnv() {
     if (!baseUrl || !token) {
         throw new Error("FORGEJO_URL and FORGEJO_TOKEN must be set (values are never logged).");
     }
+    if (!/^https?:\/\//i.test(baseUrl)) {
+        throw new Error("FORGEJO_URL must start with https:// (or http:// for local use).");
+    }
     const accessClientId = trimForgejoEnvValue(process.env.FORGEJO_CF_ACCESS_CLIENT_ID);
     const accessClientSecret = trimForgejoEnvValue(process.env.FORGEJO_CF_ACCESS_CLIENT_SECRET);
     return {

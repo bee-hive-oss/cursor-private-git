@@ -59,9 +59,8 @@ Do this **before** tunnel DNS or `cloudflared run`.
 2. Type: **Self-hosted**.
 3. **Public hostname:** your subdomain + domain (e.g. `git` + `example.com` → `git.example.com`).
 4. **Policies → Add a policy:**
-   - **Action:** Allow
-   - **Configure rules → Include:** **Service Auth**
-   - **Selector:** **Service Token** = the token you just created
+   - **Action:** **Service Auth** (with Allow, Access [asks for a login](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/) instead of taking the token)
+   - **Configure rules → Include → Selector:** **Service Token** = the token you just created
 5. Save the application.
 
 ---

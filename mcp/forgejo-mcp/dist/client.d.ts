@@ -17,6 +17,7 @@ export declare class ForgejoClient {
     private readonly accessClientSecret?;
     private readonly fetchImpl;
     constructor(config: ForgejoClientConfig);
+    private send;
     request<T>(method: string, path: string, body?: unknown, query?: Record<string, string | number | undefined>): Promise<T>;
     get<T>(path: string, query?: Record<string, string | number | undefined>): Promise<T>;
     post<T>(path: string, body?: unknown): Promise<T>;
